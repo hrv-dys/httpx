@@ -516,3 +516,21 @@ def test_allow_nan_false():
         ValueError, match="Out of range float values are not JSON compliant"
     ):
         httpx.Response(200, json=data_with_inf)
+
+
+@pytest.mark.anyio
+async def test_async_iterator_content_splits_large_chunks():
+    large_chunk = b"x" * 102_400  # 100 KB, larger than 64 KB chunk size
+
+    async def gen() -> typing.AsyncIterator[bytes]:
+        yield large_chunk
+
+    from httpx._content import AsyncIteratorByteStream
+
+    stream = AsyncIteratorByteStream(gen())
+    chunks = [chunk async for chunk in stream]
+
+    for chunk in chunks:
+        assert len(chunk) <= 64 * 1024
+
+    assert b"".join(chunks) == large_chunk
