@@ -6,7 +6,7 @@ import random
 import pytest
 
 import httpx
-from httpx._utils import URLPattern, get_environment_proxies
+from httpx._utils import URLPattern, get_environment_proxies, unquote
 
 
 @pytest.mark.parametrize(
@@ -148,3 +148,19 @@ def test_pattern_priority():
         URLPattern("http://"),
         URLPattern("all://"),
     ]
+
+
+@pytest.mark.parametrize(
+    ["value", "expected"],
+    [
+        ('""', ""),
+        ('"hello"', "hello"),
+        ('"hello world"', "hello world"),
+        ("hello", "hello"),
+        ("", ""),
+        ('"', '"'),
+        ("noquotes", "noquotes"),
+    ],
+)
+def test_unquote(value, expected):
+    assert unquote(value) == expected
